@@ -24,9 +24,9 @@ click==8.5.1 \
     --hash=sha256:8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37 \
     --hash=sha256:9bbfada76703fd1d784b83eea012e3e8c6a001a876543ef104fa56aaaeb072b4
     # via uvicorn
-dimsechord==0.8.0 \
-    --hash=sha256:99b0cebb261f14c0029c30293bb213343a43728f43042336cb7de517c027c51a \
-    --hash=sha256:dc9dad3472696bb91382fa2ebb755a760082d9adc47e23176607701cc1c2dd8b
+dimsechord==0.8.1 \
+    --hash=sha256:5c995ec06665b91c84bc8d331bbb8df633ea46172b8eb3bfeb1eec331cbc0a86 \
+    --hash=sha256:8b2f7141e8e66f2845da221adcdb68af2c1b2c0494d2e436bdac354f74c0c487
     # via dicorina
 fastapi==0.170.2 \
     --hash=sha256:2ca4cbef1a1bcc0a948802a65b713d07edd2bc47c47fcca001cc8b7926738b15 \
