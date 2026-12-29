@@ -20,7 +20,7 @@ Production deps are **intentionally not pinned**: `pip install .` resolves the v
 2. Run `sudo deploy/install.sh` from the project root — this provisions the `dicorina` system user, creates `/var/cache/dicorina`, and sets ownership on the install dir.
 3. Enable and start the service: `systemctl enable --now dicorina`
 
-**Upgrading:** this release bumps `dimsechord` to 0.8.0 and tightens the config surface, so
+**Upgrading:** this release bumps `dimsechord` to 0.8.1 and tightens the config surface, so
 `/etc/dicorina/config.toml` must be edited **before** upgrading — `Restart=on-failure` /
 `RestartSec=5` in `deploy/dicorina.service` otherwise turns a stale config into a restart loop.
 
@@ -43,6 +43,14 @@ Production deps are **intentionally not pinned**: `pip install .` resolves the v
 **Behavior change from dimsechord 0.8.0:** retrieves now fail fast. A request that would have
 queued behind a slow fetch is refused immediately (HTTP 503, DIMSE `0xA702`) instead of blocking
 for minutes, and an abandoned retrieve aborts its upstream C-MOVE association.
+
+**From dimsechord 0.8.1:** `timeouts.cfind` now reaches every upstream association it is passed
+to. The series-level C-FIND behind C-MOVE planning and study metadata used to run on pynetdicom's
+defaults (30 s ACSE/DIMSE, 60 s network) whatever the setting; only the streamed C-FIND honored
+it. At the default `cfind = 30.0` only the network timeout changes, 60 s to 30 s; the ACSE and
+DIMSE waits were already 30 s. A raised value now takes effect there too: a slow C-FIND gets the
+extra time, and a PACS that never answers A-ASSOCIATE holds planning's worker
+thread for up to `cfind` instead of 30 s.
 
 The unit runs the `dicorina` console script, which reads `DICORINA_CONFIG` and binds uvicorn to
 `http.bind_host`/`http.bind_port` from the config. One process, two listeners: uvicorn serves

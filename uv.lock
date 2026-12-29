@@ -164,7 +164,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "cachetools", specifier = ">=7.0.0" },
-    { name = "dimsechord", specifier = ">=0.8.0" },
+    { name = "dimsechord", specifier = ">=0.8.1" },
     { name = "fastapi", specifier = ">=0.115.0" },
     { name = "pydantic", specifier = ">=2.12.0" },
     { name = "pydicom", specifier = ">=2.3.1" },
@@ -185,16 +185,16 @@ dev = [
 
 [[package]]
 name = "dimsechord"
-version = "0.8.0"
+version = "0.8.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cachetools" },
     { name = "pydicom" },
     { name = "pynetdicom" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5c/75/bc21542ff3654b78d5b353dce5b7ad10255735e26f0ec2328b27b8b0744a/dimsechord-0.8.0.tar.gz", hash = "sha256:99b0cebb261f14c0029c30293bb213343a43728f43042336cb7de517c027c51a", size = 127769, upload-time = "2026-08-30T11:23:55.403Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f7/da/03275dc2fb24ef326c9eb1801c8760aaf8cb6a0b790936cc4e8b6123fd76/dimsechord-0.8.1.tar.gz", hash = "sha256:5c995ec06665b91c84bc8d331bbb8df633ea46172b8eb3bfeb1eec331cbc0a86", size = 128735, upload-time = "2026-12-29T14:02:28.055Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ad/a5/325b2d4da2a1600df2bd051723b3788220afc24d207f3e6493272320e551/dimsechord-0.8.0-py3-none-any.whl", hash = "sha256:dc9dad3472696bb91382fa2ebb755a760082d9adc47e23176607701cc1c2dd8b", size = 54350, upload-time = "2026-08-30T11:23:53.804Z" },
+    { url = "https://files.pythonhosted.org/packages/5e/27/a5fdbfb6db07e1cb992ce9c0e3a2354b6c22d025c558fd825a1f529b27e7/dimsechord-0.8.1-py3-none-any.whl", hash = "sha256:8b2f7141e8e66f2845da221adcdb68af2c1b2c0494d2e436bdac354f74c0c487", size = 54702, upload-time = "2026-12-29T14:02:26.366Z" },
 ]
 
 [[package]]
