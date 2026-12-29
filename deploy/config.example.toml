@@ -132,7 +132,7 @@ eviction_interval_seconds = 300.0
 # Also sets C-MOVE planning's wall clock (cfind + 5.0).
 # Since dimsechord 0.8.1 it also bounds the upstream association behind C-MOVE
 # planning and study metadata (ACSE, DIMSE, network); before, that C-FIND ran
-# on a fixed 30 s whatever this value.
+# on pynetdicom's defaults (30 s ACSE/DIMSE, 60 s network) whatever this value.
 cfind = 30.0
 # Instance arrival timeout (for multi-frame sends) in seconds. Range: 0 < arrival <= 600.
 arrival = 60.0
