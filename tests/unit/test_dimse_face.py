@@ -154,14 +154,21 @@ def test_run_relabels_wall_clock_timeout(running_loop) -> None:
     face._cfind_timeout = -4.9  # wall_clock = cfind_timeout + 5.0 ≈ 0.1s
 
     release = asyncio.Event()
+    finished = threading.Event()
 
     async def _hang() -> None:
+        asyncio.current_task().add_done_callback(lambda _: finished.set())
         await release.wait()
 
     with pytest.raises(TimeoutError) as excinfo:
         face._run(_hang())
 
     running_loop.call_soon_threadsafe(release.set)  # let the coroutine finish cleanly
+    # ...and wait for it before the fixture queues loop.stop right behind
+    # release.set: a task still pending at loop.close() is reported as "Task was
+    # destroyed but it is pending!" whenever the GC reaches it — logged into
+    # whichever test is capturing at that moment.
+    assert finished.wait(5), "the hung coroutine never finished"
     assert "wall-clock" in str(excinfo.value)
 
 
