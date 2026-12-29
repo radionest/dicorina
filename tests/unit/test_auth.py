@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import httpx
 import pytest
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 
 from dicorina.config import DicorinaConfig
-from dicorina.deps import verify_token
+from dicorina.deps import reject_head, verify_token
 
 
 def _app(token: str) -> FastAPI:
@@ -58,3 +58,23 @@ async def test_internal_token_header_accepted() -> None:
 async def test_wrong_token_rejected() -> None:
     r = await _get(_app("s3cret"), {"Authorization": "Bearer nope"})
     assert r.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_head_rejected_before_endpoint() -> None:
+    app = FastAPI()
+    reached: list[str] = []
+
+    @app.get("/streaming", dependencies=[Depends(reject_head)])
+    async def streaming(request: Request) -> dict:
+        reached.append(request.method)
+        return {"ok": True}
+
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://t") as c:
+        head = await c.head("/streaming")
+        get = await c.get("/streaming")
+    assert head.status_code == 405
+    assert head.headers["allow"] == "GET"
+    assert get.status_code == 200
+    assert reached == ["GET"]  # only the GET ran the handler

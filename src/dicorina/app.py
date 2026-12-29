@@ -207,12 +207,15 @@ def create_app(config: DicorinaConfig) -> FastAPI:
 
     from fastapi import Depends
 
-    from dicorina.deps import verify_token
+    from dicorina.deps import reject_head, verify_token
     from dicorina.http_face.qido import router as qido_router
     from dicorina.http_face.wado import router as wado_router
 
-    app.include_router(qido_router, prefix="/dicom-web", dependencies=[Depends(verify_token)])
-    app.include_router(wado_router, prefix="/dicom-web", dependencies=[Depends(verify_token)])
+    # Router dependencies run before the endpoint: a bad token is 401, HEAD is 405,
+    # and neither reaches the DIMSE core.
+    dicomweb_guards = [Depends(verify_token), Depends(reject_head)]
+    app.include_router(qido_router, prefix="/dicom-web", dependencies=dicomweb_guards)
+    app.include_router(wado_router, prefix="/dicom-web", dependencies=dicomweb_guards)
 
     @app.get("/health")
     async def health() -> dict:
