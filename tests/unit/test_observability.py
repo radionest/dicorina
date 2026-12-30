@@ -243,7 +243,9 @@ def test_executor_load_reports_worker_saturation() -> None:
         assert executor_load(executor) == "0/1"
         first = executor.submit(occupy)
         executor.submit(release.wait)  # queued behind the only worker
-        assert started.wait(timeout=5)
-        assert executor_load(executor) == "1/1"
-        release.set()
+        try:
+            assert started.wait(timeout=5)
+            assert executor_load(executor) == "1/1"
+        finally:
+            release.set()  # else a failed assert deadlocks the executor's __exit__
         first.result()

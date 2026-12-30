@@ -12,7 +12,7 @@ DICORINA_CONFIG=deploy/config.example.toml uv run dicorina
 
 ### Production (systemd)
 
-The server needs only Python 3.12 with the `venv` module (e.g. `python3.12-venv` on Debian/Ubuntu) — `uv` is **not** required. `install.sh` creates a `.venv` under the install dir and `pip install`s the package and its dependencies (including `dimsechord`) from PyPI. Internet access to PyPI is required during install.
+The server needs only Python 3.12 with the `venv` module (e.g. `python3.12-venv` on Debian/Ubuntu) — `uv` is **not** required. `install.sh` creates a `.venv` under the install dir and `pip install`s the package and its dependencies (including `dimsechord`) from PyPI. Internet access to PyPI is required during install. `httptools` and `uvloop` arrive as binary wheels on Linux and macOS; `uvloop` has no Windows port, so dicorina does not install there.
 
 Production deps are **intentionally not pinned**: `pip install .` resolves the version ranges in `pyproject.toml` fresh from PyPI, so two installs at different times may pull different patch/minor versions. `uv.lock` pins dev and E2E (`uv sync`) but is not used in production. If you need a reproducible production build, pin versions in `pyproject.toml` or install from an exported lock (`uv export > requirements.txt` then `pip install -r requirements.txt`).
 
