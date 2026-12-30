@@ -56,7 +56,9 @@ The unit runs the `dicorina` console script, which reads `DICORINA_CONFIG` and b
 `http.bind_host`/`http.bind_port` from the config. One process, two listeners: uvicorn serves
 HTTP on the configured port; the pynetdicom DIMSE AE (C-FIND/C-MOVE/C-STORE/C-ECHO) binds
 `dimse.listen_ip`/`dimse.listen_port` inside the lifespan; eviction and the healthcheck run as
-in-process asyncio tasks.
+in-process asyncio tasks. uvicorn runs on `httptools` and `uvloop`, both hard dependencies: the
+entrypoint names them explicitly, so a missing wheel fails at startup rather than quietly falling
+back to the pure-Python `h11`/`asyncio` pair.
 
 **DIMSE port firewall:** the HTTP listener binds `http.bind_host` (default `127.0.0.1`). The
 DIMSE face binds `dimse.listen_ip` (default `0.0.0.0`) and must be reachable from the PACS.
@@ -126,7 +128,8 @@ of that a snapshot line lands every `snapshot_interval_seconds`:
 - `executor=queued/workers` — asyncio's default thread executor, which every
   streaming QIDO/WADO response occupies for its whole lifetime. A non-zero
   queue means further `to_thread` calls are waiting, and HTTP requests hang
-  without raising.
+  without raising. The lifespan installs the executor itself: uvloop keeps its
+  own lazily built one out of reach, which would leave this field at `none`.
 - `loop_lag_ms` — how late the event loop resumed a timer. Sustained lag means
   synchronous work is blocking the loop, which stalls HTTP and C-MOVE planning
   together.

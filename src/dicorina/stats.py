@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from concurrent.futures import Executor
 
     from dicorina.dimse_face.face import DimseFace
 
@@ -73,8 +74,8 @@ class InflightCounter:
             return out
 
 
-def executor_load(loop: asyncio.AbstractEventLoop) -> str:
-    """``queued/workers`` for asyncio's default thread executor.
+def executor_load(executor: Executor | None) -> str:
+    """``queued/workers`` for the event loop's default thread executor.
 
     Every ``asyncio.to_thread`` runs there — the QIDO and WADO stream
     producers, zip building, pydicom writes — and each streaming response holds
@@ -82,11 +83,10 @@ def executor_load(loop: asyncio.AbstractEventLoop) -> str:
     indefinitely without raising, so a non-zero queue is the signature of that
     stall. The attributes are private, hence the defensive reads.
     """
-    executor = getattr(loop, "_default_executor", None)
     if executor is None:
-        # Distinct from "0/0": no to_thread call has built one yet, or the loop
-        # implementation keeps it elsewhere. Reporting an idle executor here
-        # would read as evidence it is idle.
+        # Distinct from "0/0": no executor was installed, so there is no queue
+        # to report. Reporting an idle executor here would read as evidence it
+        # is idle.
         return "none"
     work_queue = getattr(executor, "_work_queue", None)
     max_workers = getattr(executor, "_max_workers", None)
@@ -104,10 +104,12 @@ class LoadSnapshotLoop:
         *,
         interval_seconds: float = 60.0,
         slow_operation_seconds: float = 10.0,
+        executor: Executor | None = None,
     ) -> None:
         self._face = face
         self._interval = interval_seconds
         self._slow_seconds = slow_operation_seconds
+        self._executor = executor
         self._task: asyncio.Task[None] | None = None
 
     def start(self) -> None:
@@ -154,7 +156,7 @@ class LoadSnapshotLoop:
             f"load: dimse_assoc={live}/{maximum} "
             f"store_sessions={self._face.store_session_count()} "
             f"ops[{ops or '-'}] threads={threading.active_count()} "
-            f"executor={executor_load(asyncio.get_running_loop())} "
+            f"executor={executor_load(self._executor)} "
             f"loop_lag_ms={lag_ms:.0f}"
         )
         reasons = []

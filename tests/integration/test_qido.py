@@ -8,6 +8,8 @@ from contextlib import asynccontextmanager
 import httpx
 import pytest
 import uvicorn
+import uvloop
+from uvicorn.protocols.http.httptools_impl import HttpToolsProtocol
 
 from dicorina.app import create_app
 from dicorina.config import DicorinaConfig
@@ -73,9 +75,13 @@ def _live_cfg(fake_pacs, free_port, tmp_path, qido_ttl: float) -> DicorinaConfig
 @asynccontextmanager
 async def _live_server(cfg: DicorinaConfig):
     app = create_app(cfg)
+    # loop/http as the console entrypoint pins them (dicorina.__main__). Left on
+    # "auto", a missing wheel would serve these tests on h11/asyncio and first
+    # fail in prod.
     server = uvicorn.Server(
         uvicorn.Config(
-            app, host="127.0.0.1", port=cfg.http.bind_port, log_level="warning", lifespan="on"
+            app, host="127.0.0.1", port=cfg.http.bind_port, log_level="warning", lifespan="on",
+            loop="uvloop", http="httptools",
         )
     )
     thread = threading.Thread(target=server.run, daemon=True)
@@ -85,6 +91,8 @@ async def _live_server(cfg: DicorinaConfig):
         while not server.started and time.monotonic() < deadline:  # noqa: ASYNC110
             await asyncio.sleep(0.05)
         assert server.started, "uvicorn server did not start in time"
+        assert server.config.http_protocol_class is HttpToolsProtocol
+        assert isinstance(app.state.loop, uvloop.Loop)
         yield f"http://127.0.0.1:{cfg.http.bind_port}"
     finally:
         server.should_exit = True
