@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING
 
@@ -143,7 +144,13 @@ async def lifespan(app: FastAPI):
     app.state.pacs = pacs
     app.state.engine = engine
     app.state.client = client
-    app.state.loop = asyncio.get_running_loop()
+    loop = asyncio.get_running_loop()
+    # uvloop keeps the default executor it would build lazily out of reach of
+    # Python introspection; installing our own keeps ``executor=`` in the load
+    # line populated. asyncio.run() shuts it down with the loop.
+    executor = ThreadPoolExecutor(thread_name_prefix="asyncio")
+    loop.set_default_executor(executor)
+    app.state.loop = loop
     app.state.service = ProxyService(
         client, engine, cache, pacs, qido_cache, query, cfind_timeout=cfg.timeouts.cfind
     )
@@ -180,6 +187,7 @@ async def lifespan(app: FastAPI):
         dimse,
         interval_seconds=cfg.logging.snapshot_interval_seconds,
         slow_operation_seconds=cfg.logging.slow_operation_seconds,
+        executor=executor,
     )
     snapshot.start()
     app.state.snapshot = snapshot

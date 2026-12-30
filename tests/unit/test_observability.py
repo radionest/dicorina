@@ -10,6 +10,7 @@ import logging
 import logging.config
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from typing import Any
 
@@ -227,12 +228,24 @@ async def test_snapshot_warns_on_event_loop_lag(caplog) -> None:
     assert "event loop blocked" in caplog.text
 
 
-async def test_executor_load_reports_worker_saturation() -> None:
-    loop = asyncio.get_running_loop()
-    # Distinct from "0/0", which would read as evidence the executor is idle.
-    assert executor_load(loop) == "none"
+def test_executor_load_reports_worker_saturation() -> None:
+    """Distinct from "none" (no executor) and from an idle "0/N": a full
+    executor queues further calls, and the queue is the only visible symptom."""
+    assert executor_load(None) == "none"
 
-    await asyncio.to_thread(lambda: None)
-    queued, _, workers = executor_load(loop).partition("/")
-    assert queued == "0"
-    assert int(workers) > 0
+    started, release = threading.Event(), threading.Event()
+
+    def occupy() -> None:
+        started.set()
+        release.wait()
+
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        assert executor_load(executor) == "0/1"
+        first = executor.submit(occupy)
+        executor.submit(release.wait)  # queued behind the only worker
+        try:
+            assert started.wait(timeout=5)
+            assert executor_load(executor) == "1/1"
+        finally:
+            release.set()  # else a failed assert deadlocks the executor's __exit__
+        first.result()

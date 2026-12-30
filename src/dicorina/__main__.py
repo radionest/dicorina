@@ -19,6 +19,10 @@ def main() -> None:
         host=cfg.http.bind_host,
         port=cfg.http.bind_port,
         log_level="info",
+        # Not "auto": a missing wheel must fail here, not serve the DICOMweb
+        # path on h11/asyncio unnoticed.
+        loop="uvloop",
+        http="httptools",
     )
 
 

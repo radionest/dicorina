@@ -1,9 +1,43 @@
 from __future__ import annotations
 
-import pytest
+import logging
+from types import SimpleNamespace
+from unittest.mock import MagicMock
 
+import pytest
+import uvicorn
+
+from dicorina.__main__ import main
 from dicorina.app import create_app
 from dicorina.config import load_config
+
+
+def test_console_entrypoint_pins_httptools_and_uvloop(monkeypatch) -> None:
+    """uvicorn's "auto" falls back to h11/asyncio as soon as either wheel is
+    missing, and the only symptom would be a slower DICOMweb path."""
+    run = MagicMock()
+    cfg = SimpleNamespace(http=SimpleNamespace(bind_host="127.0.0.1", bind_port=8000), logging=None)
+    monkeypatch.setenv("DICORINA_CONFIG", "unused.toml")
+    monkeypatch.setattr(uvicorn, "run", run)
+    monkeypatch.setattr("dicorina.__main__.load_config", lambda _: cfg)
+    monkeypatch.setattr("dicorina.__main__.configure_logging", lambda _: None)
+
+    main()
+
+    assert run.call_args.args == ("dicorina.asgi:app",)
+    assert run.call_args.kwargs["loop"] == "uvloop"
+    assert run.call_args.kwargs["http"] == "httptools"
+
+
+@pytest.mark.asyncio
+async def test_snapshot_reports_the_executor_from_startup(app_client, caplog) -> None:
+    """uvloop keeps its lazily built default executor out of reach of Python
+    introspection; the lifespan installs one so ``executor=`` is never ``none``."""
+    _, ctx = app_client
+    with caplog.at_level(logging.INFO, logger="dicorina.stats"):
+        ctx["app"].state.snapshot.log_once()
+
+    assert "executor=0/" in caplog.text
 
 
 @pytest.mark.asyncio
